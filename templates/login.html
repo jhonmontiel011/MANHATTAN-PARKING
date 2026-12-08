@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión | MANHATTAN PARKING{% endblock %}
+{% block content %}
+<div class="auth-section"><div class="auth-card surface-card"><div class="auth-brand-icon"><i class="bi bi-shield-lock"></i></div><span class="section-kicker">BIENVENIDO DE NUEVO</span><h1>Inicia sesión.</h1><p class="auth-subtitle">Ingresa tus datos para continuar.</p><form method="post" novalidate>{% csrf_token %}<div class="mb-3"><label for="email" class="form-label">Correo electrónico</label><input class="form-control" id="email" type="email" name="email" autocomplete="username" placeholder="nombre@correo.com" required></div><div class="mb-4"><label for="password" class="form-label">Contraseña</label><input class="form-control" id="password" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required></div><button class="btn btn-primary w-100 btn-lg" type="submit">Entrar a mi cuenta <i class="bi bi-arrow-right ms-2"></i></button></form><p class="auth-bottom">¿Todavía no tienes cuenta? <a href="{% url 'register' %}">Regístrate aquí</a></p></div></div>
+{% endblock %}

@@ -1,0 +1,10 @@
+<aside class="admin-sidebar">
+  <div class="sidebar-heading">GESTIÓN DEL NEGOCIO</div>
+  <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}"><i class="bi bi-grid-1x2"></i>Resumen general</a>
+  <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_customers' %}active{% endif %}" href="{% url 'admin_customers' %}"><i class="bi bi-people"></i>Clientes</a>
+  <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_vehicles' %}active{% endif %}" href="{% url 'admin_vehicles' %}"><i class="bi bi-car-front"></i>Vehículos</a>
+  <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_reservations' %}active{% endif %}" href="{% url 'admin_reservations' %}"><i class="bi bi-calendar2-check"></i>Reservas</a>
+  <a class="sidebar-link {% if request.resolver_match.url_name == 'spaces' %}active{% endif %}" href="{% url 'spaces' %}"><i class="bi bi-p-square"></i>Espacios</a>
+  <a class="sidebar-link {% if request.resolver_match.url_name == 'prices' %}active{% endif %}" href="{% url 'prices' %}"><i class="bi bi-cash-stack"></i>Tarifas</a>
+  <div class="sidebar-note"><i class="bi bi-shield-lock"></i><span>Área privada del propietario. Mantén tus credenciales seguras.</span></div>
+</aside>

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}Reservar espacio | MANHATTAN PARKING{% endblock %}
+{% block content %}
+<div class="container page-container content-section"><div class="form-page-wrap"><div class="surface-card content-card"><span class="section-kicker">NUEVA RESERVA</span><h1>Reserva tu espacio.</h1><p class="auth-subtitle">Selecciona tu vehículo y el horario de tu visita.</p><form method="post" novalidate>{% csrf_token %}{% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}</div>{% endfor %}<div class="form-hint mb-3"><i class="bi bi-info-circle me-1"></i>El precio se calcula según la tarifa por hora configurada por el propietario.</div><button class="btn btn-primary btn-lg w-100" type="submit">Confirmar reserva <i class="bi bi-arrow-right ms-2"></i></button></form></div></div></div>
+{% endblock %}
