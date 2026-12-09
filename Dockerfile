@@ -15,6 +15,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY --chown=appuser:appuser . .
+
+RUN chown -R appuser:appuser /app
+
 USER appuser
 
 RUN SECRET_KEY=collectstatic-build-only \
