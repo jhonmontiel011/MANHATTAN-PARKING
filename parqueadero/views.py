@@ -30,13 +30,25 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect("admin_dashboard" if request.user.is_staff else "client_dashboard")
     if request.method == "POST":
-        email = request.POST.get("email", "").strip().lower()
+        identifier = request.POST.get("identifier", "").strip()
         password = request.POST.get("password", "")
-        user = authenticate(request, username=email, password=password)
-        if user is not None:
-            login(request, user)
-            return redirect("admin_dashboard" if user.is_staff else "client_dashboard")
-        messages.error(request, "Correo o contraseña incorrectos.")
+        admin_candidate = (
+            User.objects.filter(username__iexact=identifier).only("is_staff").first()
+            if identifier
+            else None
+        )
+        is_staff_login = bool(admin_candidate and admin_candidate.is_staff)
+        within_client_limits = (
+            6 <= len(identifier) <= 40 and 10 <= len(password) <= 64
+        )
+        if not is_staff_login and not within_client_limits:
+            messages.error(request, "Correo o contraseña incorrectos.")
+        else:
+            user = authenticate(request, username=identifier, password=password)
+            if user is not None and (user.is_staff or within_client_limits):
+                login(request, user)
+                return redirect("admin_dashboard" if user.is_staff else "client_dashboard")
+            messages.error(request, "Correo o contraseña incorrectos.")
     return render(request, "login.html")
 
 

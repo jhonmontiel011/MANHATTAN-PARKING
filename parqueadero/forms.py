@@ -7,13 +7,13 @@ from .models import Cliente, Vehiculo, Reserva
 
 
 class RegistroForm(forms.Form):
-    nombres = forms.CharField(max_length=80, label="Nombres", widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "given-name"}))
-    apellidos = forms.CharField(max_length=80, label="Apellidos", widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "family-name"}))
-    documento = forms.CharField(max_length=30, label="Documento", widget=forms.TextInput(attrs={"class": "form-control"}))
-    telefono = forms.CharField(max_length=20, label="Teléfono", widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel"}))
-    email = forms.EmailField(label="Correo electrónico", widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}))
-    password = forms.CharField(label="Contraseña", widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}), min_length=10)
-    confirmar = forms.CharField(label="Confirmar contraseña", widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
+    nombres = forms.CharField(min_length=2, max_length=30, label="Nombres", widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "given-name"}))
+    apellidos = forms.CharField(min_length=2, max_length=30, label="Apellidos", widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "family-name"}))
+    documento = forms.CharField(min_length=5, max_length=15, label="Documento", widget=forms.TextInput(attrs={"class": "form-control"}))
+    telefono = forms.CharField(min_length=7, max_length=12, label="Teléfono", widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "tel"}))
+    email = forms.EmailField(min_length=6, max_length=40, label="Correo electrónico", widget=forms.EmailInput(attrs={"class": "form-control", "autocomplete": "email"}))
+    password = forms.CharField(min_length=10, max_length=64, label="Contraseña", widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
+    confirmar = forms.CharField(min_length=10, max_length=64, label="Confirmar contraseña", widget=forms.PasswordInput(attrs={"class": "form-control", "autocomplete": "new-password"}))
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()

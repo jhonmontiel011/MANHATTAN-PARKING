@@ -1310,7 +1310,10 @@ textarea {
 .site-footer {
   margin-top: auto;
   border-top: 1px solid #263951;
-  background: #080f1b;
+  background:
+    linear-gradient(90deg, rgba(8, 15, 27, 0.88) 0%, rgba(8, 15, 27, 0.74) 55%, rgba(8, 15, 27, 0.68) 100%),
+    var(--footer-photo) center 48% / cover no-repeat,
+    #080f1b;
 }
 .footer-inner {
   display: flex;

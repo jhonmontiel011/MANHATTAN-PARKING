@@ -75,6 +75,20 @@ Aplicación Django para administrar clientes, vehículos, espacios, tarifas y re
 - Configura copias de seguridad automáticas y prueba la restauración.
 - Cambia las contraseñas temporales y no guardes credenciales en el repositorio.
 
+## Publicar en Render
+
+El archivo `render.yaml` define el servicio web y las variables de entorno; el `Dockerfile` instala las dependencias de MySQL, recopila los archivos estáticos y ejecuta Gunicorn. Conecta el repositorio de GitHub a Render como Blueprint y selecciona este archivo.
+
+Completa en Render las variables solicitadas:
+
+- `ALLOWED_HOSTS`: el dominio asignado por Render, sin `https://`.
+- `CSRF_TRUSTED_ORIGINS`: el dominio completo, por ejemplo `https://mi-servicio.onrender.com`.
+- `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` y `DB_PORT`: los datos de tu proveedor externo de MySQL.
+
+Render no se conecta al MySQL de XAMPP en tu computador. La base de datos debe aceptar conexiones desde el servicio de Render. La aplicación aplica las migraciones al iniciar; asegúrate de configurar primero las variables `DB_*`. Si vas a trasladar registros desde tu base local, exporta e importa esos datos por separado: desplegar el sitio no copia la base de datos. Para una base vacía, ejecuta `python manage.py seed` una sola vez desde una consola conectada a esa base; crea los espacios, tarifas y la cuenta inicial del propietario, y muestra su contraseña temporal.
+
+El archivo `.dockerignore` excluye `.env`, `venv` y otros archivos locales de la imagen. Nunca subas secretos ni credenciales al repositorio.
+
 ## Nota sobre disponibilidad
 
 El estado de los espacios (disponible, ocupado, reservado o fuera de servicio) es administrado por el propietario. La creación de una reserva valida que no exista otra reserva que se cruce en el mismo espacio y horario. La operación de reserva se ejecuta dentro de una transacción.

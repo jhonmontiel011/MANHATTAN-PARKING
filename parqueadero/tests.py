@@ -6,7 +6,110 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
+from .forms import RegistroForm
 from .models import Cliente, Espacio, Reserva, Vehiculo
+
+
+class AuthInputLengthTests(TestCase):
+    def registration_data(self):
+        return {
+            "nombres": "Ana",
+            "apellidos": "Pérez",
+            "documento": "DOC-123",
+            "telefono": "3001234567",
+            "email": "ana@example.com",
+            "password": "MyUniquePass!2026",
+            "confirmar": "MyUniquePass!2026",
+        }
+
+    def test_registration_rejects_fields_below_minimum_lengths(self):
+        data = self.registration_data()
+        data.update({
+            "nombres": "A",
+            "apellidos": "B",
+            "documento": "1234",
+            "telefono": "123456",
+            "email": "a@b.c",
+            "password": "x" * 9,
+            "confirmar": "x" * 9,
+        })
+        form = RegistroForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        for field in ("nombres", "apellidos", "documento", "telefono", "email", "password", "confirmar"):
+            with self.subTest(field=field):
+                self.assertIn(field, form.errors)
+
+    def test_registration_rejects_fields_above_maximum_lengths(self):
+        data = self.registration_data()
+        data.update({
+            "nombres": "A" * 31,
+            "apellidos": "B" * 31,
+            "documento": "D" * 16,
+            "telefono": "1" * 13,
+            "email": f"{'a' * 29}@example.com",
+            "password": "x" * 65,
+            "confirmar": "x" * 65,
+        })
+        form = RegistroForm(data=data)
+
+        self.assertFalse(form.is_valid())
+        for field in ("nombres", "apellidos", "documento", "telefono", "email", "password", "confirmar"):
+            with self.subTest(field=field):
+                self.assertIn(field, form.errors)
+
+    def test_login_rejects_non_staff_fields_outside_length_limits(self):
+        User.objects.create_user(
+            username="member@example.com",
+            email="member@example.com",
+            password="ValidPass123",
+        )
+        cases = [
+            ("a@b.c", "ValidPass123"),
+            ("a" * 41, "ValidPass123"),
+            ("member@example.com", "short123"),
+            ("member@example.com", "x" * 65),
+        ]
+        for identifier, password in cases:
+            with self.subTest(identifier_length=len(identifier), password_length=len(password)):
+                response = self.client.post(
+                    reverse("login"),
+                    {"identifier": identifier, "password": password},
+                )
+                self.assertContains(response, "Correo o contraseña incorrectos.")
+
+    def test_staff_login_accepts_short_username_and_password(self):
+        User.objects.create_user(
+            username="staff-test",
+            password="1234",
+            is_staff=True,
+        )
+
+        response = self.client.post(
+            reverse("login"),
+            {"identifier": "staff-test", "password": "1234"},
+        )
+
+        self.assertRedirects(response, reverse("admin_dashboard"))
+
+    def test_regular_user_can_login_with_email_within_limits(self):
+        user = User.objects.create_user(
+            username="member@example.com",
+            email="member@example.com",
+            password="ValidPass123",
+        )
+        Cliente.objects.create(
+            usuario=user,
+            documento="DOC-123",
+            telefono="3001234567",
+        )
+
+        response = self.client.post(
+            reverse("login"),
+            {"identifier": "member@example.com", "password": "ValidPass123"},
+        )
+
+        self.assertRedirects(response, reverse("client_dashboard"))
 
 
 class ReservationPaymentTests(TestCase):
