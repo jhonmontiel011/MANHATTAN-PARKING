@@ -61,15 +61,22 @@ TEMPLATES = [{
 }]
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.mysql",
-    "NAME": os.getenv("DB_NAME", "parqueadero_db" if DEBUG else ""),
-    "USER": os.getenv("DB_USER", "root" if DEBUG else ""),
-    "PASSWORD": os.getenv("DB_PASSWORD", ""),
-    "HOST": os.getenv("DB_HOST", "127.0.0.1" if DEBUG else ""),
-    "PORT": os.getenv("DB_PORT", "3306" if DEBUG else ""),
-    "OPTIONS": {"charset": "utf8mb4"},
-}}
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": os.getenv("DB_NAME", "parqueadero_db" if DEBUG else ""),
+        "USER": os.getenv("DB_USER", "root" if DEBUG else ""),
+        "PASSWORD": os.getenv("DB_PASSWORD", ""),
+        "HOST": os.getenv("DB_HOST", "127.0.0.1" if DEBUG else ""),
+        "PORT": os.getenv("DB_PORT", "3306" if DEBUG else ""),
+        "OPTIONS": {
+            "charset": "utf8mb4",
+            "ssl": {
+                "ca": "/etc/ssl/certs/ca-certificates.crt",
+            },
+        },
+    }
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
