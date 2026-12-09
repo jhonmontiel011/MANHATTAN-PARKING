@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends build-essential pkg-config default-libmysqlclient-dev \
+    && apt-get install -y --no-install-recommends build-essential pkg-config default-libmysqlclient-dev ca-certificates \
     && apt-get clean \
     && useradd --create-home appuser
 
