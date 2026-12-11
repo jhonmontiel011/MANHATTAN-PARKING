@@ -1,5 +1,133 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Reservas | MANHATTAN PARKING{% endblock %}
 {% block content %}
-<div class="admin-layout container-fluid page-container">{% include "adminpanel/_sidebar.html" %}<section class="admin-main"><div class="admin-page-heading"><div><span class="section-kicker">OPERACIÓN</span><h1>Reservas</h1><p>Revisa las solicitudes, registra pagos y actualiza estados.</p></div></div><div class="surface-card content-card"><form method="get" class="filter-bar"><div class="search-field"><i class="bi bi-search"></i><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por placa, cliente o correo"></div><select class="form-select filter-select" name="estado"><option value="">Todos los estados</option>{% for value,label in estados %}<option value="{{ value }}" {% if estado_filtro == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-primary" type="submit">Filtrar</button><a class="btn btn-outline-light" href="{% url 'admin_reservations' %}">Limpiar</a></form><div class="table-responsive"><table class="table dark-table align-middle"><thead><tr><th>Reserva</th><th>Cliente</th><th>Vehículo</th><th>Espacio</th><th>Horario</th><th>Precio</th><th>Estado</th><th>Pago</th><th>Actualizar</th></tr></thead><tbody>{% for r in reservas %}<tr><td>#{{ r.id }}<small class="table-subline">{{ r.creada|date:"d/m/Y H:i" }}</small></td><td><strong>{{ r.cliente.usuario.get_full_name|default:r.cliente.usuario.username }}</strong><small class="table-subline">{{ r.cliente.usuario.email }}</small></td><td>{{ r.vehiculo.placa }}</td><td>{{ r.espacio.codigo }}</td><td>{{ r.entrada|date:"d/m/Y H:i" }}<small class="table-subline">hasta {{ r.salida|date:"d/m/Y H:i" }}</small></td><td>${{ r.precio|floatformat:0 }}</td><td><span class="status-pill status-{{ r.estado|lower }}">{{ r.get_estado_display }}</span></td><td>{% if r.pago_confirmado %}<span class="status-pill status-disponible">Pagado</span><small class="table-subline">{{ r.fecha_pago|date:"d/m/Y H:i" }}</small>{% elif r.estado == 'CANCELADA' %}<span class="muted-label">No aplica</span>{% else %}<form method="post" action="{% url 'confirm_reservation_payment' r.id %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit" title="Confirmar pago de la reserva {{ r.id }}"><i class="bi bi-cash-coin me-1"></i>Confirmar</button></form>{% endif %}</td><td><form method="post" action="{% url 'update_reservation_status' r.id %}" class="inline-update">{% csrf_token %}<select name="estado" class="form-select form-select-sm" aria-label="Estado de reserva {{ r.id }}">{% for value,label in estados %}<option value="{{ value }}" {% if r.estado == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="btn btn-sm btn-primary" type="submit" title="Guardar estado"><i class="bi bi-check2"></i></button></form></td></tr>{% empty %}<tr><td colspan="9"><div class="empty-state">No hay reservas que coincidan con la búsqueda.</div></td></tr>{% endfor %}</tbody></table></div></div></section></div>
+<div class="admin-layout container-fluid page-container">
+  {% include "adminpanel/_sidebar.html" %}
+  <section class="admin-main">
+    <div class="admin-page-heading">
+      <div>
+        <span class="section-kicker">OPERACIÓN</span>
+        <h1>Reservas</h1>
+        <p>Crea reservas para clientes, revisa pagos y administra los estados.</p>
+      </div>
+    </div>
+
+    <div class="surface-card content-card mb-4" id="crear-reserva">
+      <div class="card-heading">
+        <div>
+          <h2>Crear reserva para un cliente</h2>
+          <p>Selecciona un cliente, uno de sus vehículos y un espacio disponible.</p>
+        </div>
+      </div>
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+      {% if not clientes %}<div class="alert alert-info">No hay clientes registrados para crear una reserva.</div>{% endif %}
+      <form method="post" novalidate data-admin-reservation-form>
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.cliente.id_for_label }}">{{ form.cliente.label }}</label>
+            {{ form.cliente }}
+            {% for error in form.cliente.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.vehiculo.id_for_label }}">{{ form.vehiculo.label }}</label>
+            <select class="form-select" name="{{ form.vehiculo.html_name }}" id="{{ form.vehiculo.id_for_label }}" required>
+              <option value="">Selecciona un cliente primero</option>
+              {% for vehicle in form.fields.vehiculo.queryset %}
+                <option value="{{ vehicle.pk }}" data-client-id="{{ vehicle.cliente_id }}" {% if selected_vehicle_id == vehicle.pk|stringformat:"s" %}selected{% endif %}>
+                  {{ vehicle.placa }} · {{ vehicle.get_tipo_display }} · {{ vehicle.cliente.usuario.get_full_name|default:vehicle.cliente.usuario.username }}
+                </option>
+              {% endfor %}
+            </select>
+            {% for error in form.vehiculo.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.espacio.id_for_label }}">{{ form.espacio.label }}</label>
+            {{ form.espacio }}
+            {% for error in form.espacio.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.entrada.id_for_label }}">{{ form.entrada.label }}</label>
+            {{ form.entrada }}
+            {% for error in form.entrada.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="{{ form.salida.id_for_label }}">{{ form.salida.label }}</label>
+            {{ form.salida }}
+            {% for error in form.salida.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+          <div class="col-12">
+            <button class="btn btn-primary" type="submit" {% if not clientes %}disabled{% endif %}>
+              <i class="bi bi-calendar-plus me-2"></i>Crear reserva
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="surface-card content-card">
+      <form method="get" class="filter-bar">
+        <div class="search-field">
+          <i class="bi bi-search"></i>
+          <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Buscar por placa, cliente o correo">
+        </div>
+        <select class="form-select filter-select" name="estado">
+          <option value="">Todos los estados</option>
+          {% for value,label in estados %}<option value="{{ value }}" {% if estado_filtro == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-primary" type="submit">Filtrar</button>
+        <a class="btn btn-outline-light" href="{% url 'admin_reservations' %}">Limpiar</a>
+      </form>
+      <div class="table-responsive">
+        <table class="table dark-table align-middle">
+          <thead>
+            <tr><th>Reserva</th><th>Cliente</th><th>Vehículo</th><th>Espacio</th><th>Horario</th><th>Precio</th><th>Estado</th><th>Pago</th><th>Actualizar</th></tr>
+          </thead>
+          <tbody>
+            {% for r in reservas %}
+              <tr>
+                <td>#{{ r.id }}<small class="table-subline">{{ r.creada|date:"d/m/Y H:i" }}</small></td>
+                <td><strong>{{ r.cliente.usuario.get_full_name|default:r.cliente.usuario.username }}</strong><small class="table-subline">{{ r.cliente.usuario.email }}</small></td>
+                <td>{{ r.vehiculo.placa }}</td>
+                <td>{{ r.espacio.codigo }}</td>
+                <td>{{ r.entrada|date:"d/m/Y H:i" }}<small class="table-subline">hasta {{ r.salida|date:"d/m/Y H:i" }}</small></td>
+                <td>${{ r.precio|floatformat:0 }}</td>
+                <td><span class="status-pill status-{{ r.estado|lower }}">{{ r.get_estado_display }}</span></td>
+                <td>
+                  {% if r.pago_confirmado %}
+                    <span class="status-pill status-disponible">Pagado</span><small class="table-subline">{{ r.fecha_pago|date:"d/m/Y H:i" }}</small>
+                  {% elif r.estado == 'CANCELADA' %}
+                    <span class="muted-label">No aplica</span>
+                  {% else %}
+                    <form method="post" action="{% url 'confirm_reservation_payment' r.id %}">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit" title="Confirmar pago de la reserva {{ r.id }}"><i class="bi bi-cash-coin me-1"></i>Confirmar</button></form>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="post" action="{% url 'update_reservation_status' r.id %}" class="inline-update">
+                    {% csrf_token %}
+                    <select name="estado" class="form-select form-select-sm" aria-label="Estado de reserva {{ r.id }}">
+                      {% for value,label in estados %}<option value="{{ value }}" {% if r.estado == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-sm btn-primary" type="submit" title="Guardar estado"><i class="bi bi-check2"></i></button>
+                  </form>
+                  {% if r.estado != 'CANCELADA' %}
+                    <form method="post" action="{% url 'update_reservation_status' r.id %}" class="mt-2" onsubmit="return confirm('La reserva se cancelará y quedará en el historial. ¿Continuar?');">
+                      {% csrf_token %}
+                      <input type="hidden" name="estado" value="CANCELADA">
+                      <button class="btn btn-sm btn-danger-soft" type="submit"><i class="bi bi-x-circle me-1"></i>Cancelar reserva</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="9"><div class="empty-state">No hay reservas que coincidan con la búsqueda.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/admin-reservations.js' %}"></script>{% endblock %}

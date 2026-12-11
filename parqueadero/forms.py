@@ -5,7 +5,7 @@ from django.contrib.auth import password_validation
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 
-from .models import Cliente, Vehiculo, Reserva
+from .models import Cliente, Espacio, Vehiculo, Reserva
 
 
 class RegistroForm(forms.Form):
@@ -68,6 +68,26 @@ class VehiculoForm(forms.ModelForm):
         return self.cleaned_data["placa"].strip().upper().replace(" ", "")
 
 
+class AdminVehiculoForm(VehiculoForm):
+    class Meta(VehiculoForm.Meta):
+        fields = ["cliente", *VehiculoForm.Meta.fields]
+        labels = {**VehiculoForm.Meta.labels, "cliente": "Cliente"}
+        widgets = {
+            **VehiculoForm.Meta.widgets,
+            "cliente": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cliente"].queryset = Cliente.objects.select_related(
+            "usuario"
+        ).order_by("usuario__first_name", "usuario__last_name")
+        self.fields["cliente"].label_from_instance = lambda cliente: (
+            f"{cliente.usuario.get_full_name() or cliente.usuario.username} "
+            f"({cliente.usuario.email})"
+        )
+
+
 class ReservaForm(forms.ModelForm):
     class Meta:
         model = Reserva
@@ -79,3 +99,38 @@ class ReservaForm(forms.ModelForm):
             "entrada": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "form-control"}, format="%Y-%m-%dT%H:%M"),
             "salida": forms.DateTimeInput(attrs={"type": "datetime-local", "class": "form-control"}, format="%Y-%m-%dT%H:%M"),
         }
+
+
+class AdminReservaForm(ReservaForm):
+    class Meta(ReservaForm.Meta):
+        fields = ["cliente", *ReservaForm.Meta.fields]
+        labels = {**ReservaForm.Meta.labels, "cliente": "Cliente"}
+        widgets = {
+            **ReservaForm.Meta.widgets,
+            "cliente": forms.Select(attrs={"class": "form-select"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cliente"].queryset = Cliente.objects.select_related(
+            "usuario"
+        ).order_by("usuario__first_name", "usuario__last_name")
+        self.fields["cliente"].label_from_instance = lambda cliente: (
+            f"{cliente.usuario.get_full_name() or cliente.usuario.username} "
+            f"({cliente.usuario.email})"
+        )
+        self.fields["vehiculo"].queryset = Vehiculo.objects.select_related(
+            "cliente__usuario"
+        ).order_by("placa")
+        self.fields["espacio"].queryset = Espacio.objects.filter(
+            activo=True,
+            estado=Espacio.DISPONIBLE,
+        ).order_by("codigo")
+
+    def clean(self):
+        cleaned = super().clean()
+        cliente = cleaned.get("cliente")
+        vehiculo = cleaned.get("vehiculo")
+        if cliente and vehiculo and vehiculo.cliente_id != cliente.id:
+            self.add_error("vehiculo", "El vehículo no pertenece al cliente seleccionado.")
+        return cleaned

@@ -11,10 +11,67 @@
       <div class="hero-actions"><a href="{% url 'register' %}" class="btn btn-primary btn-lg">Reservar ahora <i class="bi bi-arrow-up-right ms-2"></i></a><a href="#disponibilidad" class="btn btn-outline-light btn-lg">Ver disponibilidad</a></div>
       <div class="hero-trust"><span><i class="bi bi-shield-check"></i> Acceso seguro</span><span><i class="bi bi-clock-history"></i> Reserva anticipada</span></div>
     </div>
-    <div class="hero-visual"><div class="hero-glow"></div><div class="hero-vehicle-card"><div class="vehicle-card-top"><span class="live-indicator"></span> DISPONIBILIDAD DEL PARQUEADERO</div><img class="hero-car-image" src="{% static 'img/Pantera Rosa al volante neón.png' %}" alt="Pantera Rosa conduciendo un automóvil"><div class="hero-card-bottom"><div><small>Tu espacio te espera</small><strong>Estaciona con tranquilidad</strong></div><i class="bi bi-arrow-up-right-circle-fill"></i></div></div><div class="floating-chip chip-one"><i class="bi bi-check-circle-fill"></i> Reserva sencilla</div><div class="floating-chip chip-two"><i class="bi bi-shield-fill-check"></i> Gestión segura</div></div>
+    <div class="hero-visual">
+      <div class="hero-glow"></div>
+      <div class="hero-vehicle-card">
+        <div class="vehicle-card-top"><span class="live-indicator"></span> UBICACIÓN DEL PARQUEADERO</div>
+        <div class="hero-globe-widget" data-location-globe>
+          <button class="hero-globe-trigger" type="button" data-globe-trigger aria-label="Acercar al Parque de Bello en el globo terráqueo" aria-expanded="false" aria-controls="hero-location-map">
+            <svg class="hero-globe" viewBox="0 0 320 320" role="img" aria-labelledby="globe-title globe-description">
+              <title id="globe-title">Globo terráqueo 3D</title>
+              <desc id="globe-description">Arrastra para girar el globo. Haz clic para acercarte al Parque de Bello, Antioquia.</desc>
+              <defs>
+                <radialGradient id="globe-ocean" cx="34%" cy="28%" r="76%">
+                  <stop offset="0" stop-color="#6cc9ff"/><stop offset="0.48" stop-color="#1b68bd"/><stop offset="1" stop-color="#092b5a"/>
+                </radialGradient>
+                <linearGradient id="globe-shine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#071936" stop-opacity=".55"/><stop offset=".48" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#071936" stop-opacity=".62"/>
+                </linearGradient>
+                <radialGradient id="globe-atmosphere" cx="34%" cy="25%" r="72%">
+                  <stop offset=".68" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#8cddff" stop-opacity=".68"/>
+                </radialGradient>
+                <clipPath id="globe-clip"><circle cx="160" cy="160" r="137"/></clipPath>
+              </defs>
+              <circle class="globe-orbit" cx="160" cy="160" r="151" fill="none" stroke="#78cfff" stroke-opacity=".28" stroke-width="1.5"/>
+              <g clip-path="url(#globe-clip)">
+                <circle cx="160" cy="160" r="137" fill="url(#globe-ocean)"/>
+                <g class="globe-surface" data-globe-surface>
+                  <g class="globe-land" fill="#6ecb9d" stroke="#b5f0c4" stroke-opacity=".38" stroke-width="1">
+                    <path d="M56 69 77 52 102 48 119 58 141 56 154 68 173 69 184 84 172 98 157 105 151 121 137 126 130 145 116 151 106 140 94 139 87 125 76 121 70 106 58 99Z"/>
+                    <path d="m151 125 10 5 5 13-9 13-10-2-8-12Z"/>
+                    <path d="m157 148 15-7 15 8 9 15 12 10 8 18-5 19-9 12-4 22-12 21-9 24-10 13-7-22-9-18-1-20-10-16 3-16-9-15 3-17-8-12 12-9Z"/>
+                    <path d="m211 192 11-2 8 9-5 12-10-3Z"/><path d="m48 152 8-7 11 4 5 10-10 7-12-4Z"/>
+                  </g>
+                  <g class="globe-grid" fill="none" stroke="#c7edff" stroke-opacity=".32" stroke-width="1">
+                    <ellipse cx="160" cy="160" rx="43" ry="137"/><ellipse cx="160" cy="160" rx="91" ry="137"/>
+                    <path d="M25 160h270M34 112c42 22 74 31 126 31s84-9 126-31M34 208c42-22 74-31 126-31s84 9 126 31M55 75c31 14 67 21 105 21s74-7 105-21M55 245c31-14 67-21 105-21s74 7 105 21"/>
+                  </g>
+                  <circle class="globe-marker-pulse" cx="175" cy="165" r="14" fill="#ff5386" fill-opacity=".26"/>
+                  <circle cx="175" cy="165" r="6.5" fill="#ff477b" stroke="#fff" stroke-width="3"/>
+                  <path d="m175 172 7 12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                  <text x="188" y="168" fill="#fff" font-size="10" font-weight="800" letter-spacing=".4">BELLO</text>
+                </g>
+                <circle cx="160" cy="160" r="137" fill="url(#globe-shine)"/>
+                <circle cx="160" cy="160" r="137" fill="url(#globe-atmosphere)"/>
+              </g>
+              <circle cx="160" cy="160" r="137" fill="none" stroke="#a9e3ff" stroke-opacity=".8" stroke-width="2"/>
+            </svg>
+            <span class="hero-globe-hint"><i class="bi bi-arrows-move" aria-hidden="true"></i> Arrastra para girar · toca para acercar</span>
+          </button>
+          <div class="hero-location-map" id="hero-location-map" hidden>
+            <iframe data-map-src="https://www.google.com/maps?q=Parque+de+Bello%2C+9F22%2B349%2C+Bello%2C+Antioquia&amp;output=embed" title="Mapa de Parque de Bello, Bello, Antioquia" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            <div class="hero-map-caption"><span><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Parque de Bello, Bello, Antioquia</span><button type="button" data-globe-reset>Volver al globo</button></div>
+          </div>
+        </div>
+        <div class="hero-card-bottom"><div><small>Tu espacio te espera</small><strong>Estaciona con tranquilidad</strong></div><i class="bi bi-geo-alt-fill"></i></div>
+      </div>
+      <div class="floating-chip chip-one"><i class="bi bi-check-circle-fill"></i> Reserva sencilla</div>
+      <div class="floating-chip chip-two"><i class="bi bi-shield-fill-check"></i> Gestión segura</div>
+    </div>
   </div>
 </section>
 <section id="precios" class="section-block"><div class="container page-container"><div class="section-heading"><div><span class="section-kicker">TARIFAS</span><h2>Precios claros, sin sorpresas.</h2><p>Consulta las tarifas vigentes para cada tipo de vehículo.</p></div></div><div class="row g-3">{% for t in tarifas %}<div class="col-sm-6 col-xl-3"><article class="surface-card price-card h-100"><div class="price-icon"><i class="bi {% if t.tipo_vehiculo == 'MOTO' %}bi-bicycle{% else %}bi-car-front{% endif %}"></i></div><span class="muted-label">{{ t.get_tipo_vehiculo_display }}</span><h3>{{ t.get_tipo_tarifa_display }}</h3><div class="price-value">${{ t.valor|floatformat:0 }}</div><span class="price-caption">COP · tarifa vigente</span></article></div>{% empty %}<div class="col-12"><div class="empty-state">Todavía no hay tarifas publicadas.</div></div>{% endfor %}</div></div></section>
 <section id="disponibilidad" class="section-block section-tint"><div class="container page-container"><div class="section-heading"><div><span class="section-kicker">ESPACIOS</span><h2>Consulta la disponibilidad.</h2><p>Los estados se actualizan desde la administración del parqueadero.</p></div><div class="status-legend"><span><i class="legend-dot available"></i> Disponible</span><span><i class="legend-dot reserved"></i> Reservado</span><span><i class="legend-dot busy"></i> Ocupado</span></div></div><div class="row g-4"><div class="col-lg-6"><div class="surface-card space-panel"><div class="panel-title"><span class="panel-icon"><i class="bi bi-bicycle"></i></span><div><h3>Motos</h3><small>{{ motos.count }} espacios registrados</small></div></div><div class="spaces">{% for e in motos %}<span class="space {% if e.estado == 'DISPONIBLE' %}available{% elif e.estado == 'RESERVADO' %}reserved{% elif e.estado == 'OCUPADO' %}busy{% else %}off{% endif %}">{{ e.codigo }}</span>{% empty %}<span class="muted-label">No hay espacios registrados.</span>{% endfor %}</div></div></div><div class="col-lg-6"><div class="surface-card space-panel"><div class="panel-title"><span class="panel-icon"><i class="bi bi-car-front"></i></span><div><h3>Automóviles</h3><small>{{ autos.count }} espacios registrados</small></div></div><div class="spaces">{% for e in autos %}<span class="space {% if e.estado == 'DISPONIBLE' %}available{% elif e.estado == 'RESERVADO' %}reserved{% elif e.estado == 'OCUPADO' %}busy{% else %}off{% endif %}">{{ e.codigo }}</span>{% empty %}<span class="muted-label">No hay espacios registrados.</span>{% endfor %}</div></div></div></div></div></section>
 <section class="section-block"><div class="container page-container"><div class="cta-panel"><div><span class="section-kicker">EMPIEZA EN MINUTOS</span><h2>Organiza tu próxima visita.</h2><p>Crea tu cuenta, registra tu vehículo y solicita una reserva.</p></div><a href="{% url 'register' %}" class="btn btn-primary btn-lg">Crear mi cuenta <i class="bi bi-arrow-right ms-2"></i></a></div></div></section>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'js/location-globe.js' %}"></script>{% endblock %}

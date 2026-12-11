@@ -7,7 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .forms import RegistroForm
-from .models import Cliente, Espacio, Reserva, Vehiculo
+from .models import Cliente, Espacio, Reserva, Tarifa, Vehiculo
 
 
 class AuthInputLengthTests(TestCase):
@@ -220,6 +220,122 @@ class ReservationPaymentTests(TestCase):
         self.assertFalse(reservation.pago_confirmado)
         self.assertIsNone(reservation.fecha_pago)
 
+    def test_admin_can_add_vehicle_to_a_client(self):
+        response = self.client.post(
+            reverse("admin_vehicles"),
+            {
+                "cliente": self.customer.pk,
+                "tipo": Vehiculo.MOTO,
+                "placa": "MOTO789",
+                "marca": "Honda",
+                "modelo": "CB",
+                "color": "Negro",
+            },
+        )
+
+        self.assertRedirects(response, reverse("admin_vehicles"))
+        vehicle = Vehiculo.objects.get(placa="MOTO789")
+        self.assertEqual(vehicle.cliente, self.customer)
+
+    def test_non_staff_user_cannot_add_vehicle_from_admin_panel(self):
+        user = User.objects.create_user(
+            username="regular@example.com",
+            password="test-password",
+        )
+        self.client.force_login(user)
+
+        response = self.client.post(
+            reverse("admin_vehicles"),
+            {
+                "cliente": self.customer.pk,
+                "tipo": Vehiculo.MOTO,
+                "placa": "MOTO789",
+                "marca": "Honda",
+                "modelo": "CB",
+                "color": "Negro",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Vehiculo.objects.filter(placa="MOTO789").exists())
+
+    def test_admin_can_create_reservation_for_a_client(self):
+        Tarifa.objects.create(
+            tipo_vehiculo=Vehiculo.AUTO,
+            tipo_tarifa=Tarifa.HORA,
+            valor=Decimal("120.00"),
+        )
+        start = timezone.localtime(
+            timezone.now() + timedelta(days=1)
+        ).replace(second=0, microsecond=0)
+
+        response = self.client.post(
+            reverse("admin_reservations"),
+            {
+                "cliente": self.customer.pk,
+                "vehiculo": self.vehicle.pk,
+                "espacio": self.space.pk,
+                "entrada": start.strftime("%Y-%m-%dT%H:%M"),
+                "salida": (start + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+
+        self.assertRedirects(response, reverse("admin_reservations"))
+        reservation = Reserva.objects.get(cliente=self.customer)
+        self.assertEqual(reservation.vehiculo, self.vehicle)
+        self.assertEqual(reservation.precio, Decimal("240.00"))
+
+    def test_admin_cannot_create_reservation_using_another_clients_vehicle(self):
+        other_user = User.objects.create_user(
+            username="other@example.com",
+            email="other@example.com",
+            password="test-password",
+        )
+        other_customer = Cliente.objects.create(
+            usuario=other_user,
+            documento="654321",
+            telefono="3001234568",
+        )
+        other_vehicle = Vehiculo.objects.create(
+            cliente=other_customer,
+            tipo=Vehiculo.AUTO,
+            placa="XYZ987",
+            marca="Test",
+            modelo="Other",
+            color="Rojo",
+        )
+        start = timezone.localtime(
+            timezone.now() + timedelta(days=1)
+        ).replace(second=0, microsecond=0)
+
+        response = self.client.post(
+            reverse("admin_reservations"),
+            {
+                "cliente": self.customer.pk,
+                "vehiculo": other_vehicle.pk,
+                "espacio": self.space.pk,
+                "entrada": start.strftime("%Y-%m-%dT%H:%M"),
+                "salida": (start + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "El vehículo no pertenece al cliente seleccionado.")
+        self.assertFalse(Reserva.objects.exists())
+
+    def test_admin_cancels_reservation_without_deleting_history(self):
+        reservation = self.create_reservation()
+
+        response = self.client.post(
+            reverse("update_reservation_status", args=[reservation.pk]),
+            {"estado": Reserva.CANCELADA},
+        )
+
+        self.assertRedirects(response, reverse("admin_reservations"))
+        reservation.refresh_from_db()
+        self.assertEqual(reservation.estado, Reserva.CANCELADA)
+        self.assertTrue(Reserva.objects.filter(pk=reservation.pk).exists())
+
 
 class FooterContactTests(TestCase):
     def test_footer_shows_location_links_social_media_and_whatsapp(self):
@@ -232,3 +348,14 @@ class FooterContactTests(TestCase):
         self.assertContains(response, "https://www.tiktok.com/@jhon.montiell")
         self.assertContains(response, 'aria-label="Enlaces rápidos"')
         self.assertContains(response, 'href="/reservar/"')
+
+
+class GlobeLocationTests(TestCase):
+    def test_home_page_has_clickable_globe_and_lazy_location_map(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(response, "Globo terráqueo 3D")
+        self.assertContains(response, 'data-globe-trigger')
+        self.assertContains(response, "Parque+de+Bello%2C+9F22%2B349")
+        self.assertContains(response, 'data-globe-reset')
+        self.assertNotContains(response, "Pantera Rosa al volante neón.png")

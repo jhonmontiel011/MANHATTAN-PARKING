@@ -12,7 +12,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import RegistroForm, VehiculoForm, ReservaForm
+from .forms import (
+    AdminReservaForm,
+    AdminVehiculoForm,
+    RegistroForm,
+    VehiculoForm,
+    ReservaForm,
+)
 from .models import Cliente, Vehiculo, Espacio, Tarifa, Reserva
 
 
@@ -128,6 +134,44 @@ def vehicles(request):
     return render(request, "client/vehicles.html", {"form": form, "vehiculos": client.vehiculos.all()})
 
 
+def _save_reservation(form, client):
+    reservation = form.save(commit=False)
+    reservation.cliente = client
+    if reservation.vehiculo.cliente_id != client.id:
+        raise PermissionDenied
+    if reservation.vehiculo.tipo != reservation.espacio.tipo:
+        form.add_error("espacio", "El espacio no corresponde al tipo de vehículo.")
+    elif reservation.salida <= reservation.entrada:
+        form.add_error("salida", "La salida debe ser posterior a la entrada.")
+    elif reservation.entrada < timezone.now():
+        form.add_error("entrada", "La entrada no puede estar en el pasado.")
+    else:
+        # Lock the selected space while checking for overlapping reservations.
+        Espacio.objects.select_for_update().get(pk=reservation.espacio_id)
+        conflict = Reserva.objects.filter(espacio=reservation.espacio).exclude(
+            estado=Reserva.CANCELADA
+        ).filter(entrada__lt=reservation.salida, salida__gt=reservation.entrada).exists()
+        if conflict:
+            form.add_error("espacio", "Ese espacio ya está reservado en ese horario.")
+        else:
+            tariff = Tarifa.objects.filter(
+                tipo_vehiculo=reservation.vehiculo.tipo,
+                tipo_tarifa=Tarifa.HORA,
+                activo=True,
+            ).first()
+            if not tariff:
+                form.add_error(None, "No existe una tarifa por hora configurada.")
+            else:
+                hours = max(Decimal("1"), Decimal(str(
+                    (reservation.salida - reservation.entrada).total_seconds() / 3600
+                )))
+                reservation.precio = (tariff.valor * hours).quantize(Decimal("0.01"))
+                reservation.estado = Reserva.PENDIENTE
+                reservation.save()
+                return True
+    return False
+
+
 @client_required
 @transaction.atomic
 def reserve(request):
@@ -137,41 +181,9 @@ def reserve(request):
     form.fields["espacio"].queryset = Espacio.objects.filter(activo=True, estado=Espacio.DISPONIBLE)
 
     if request.method == "POST" and form.is_valid():
-        reservation = form.save(commit=False)
-        reservation.cliente = client
-        if reservation.vehiculo.cliente_id != client.id:
-            raise PermissionDenied
-        if reservation.vehiculo.tipo != reservation.espacio.tipo:
-            form.add_error("espacio", "El espacio no corresponde al tipo de vehículo.")
-        elif reservation.salida <= reservation.entrada:
-            form.add_error("salida", "La salida debe ser posterior a la entrada.")
-        elif reservation.entrada < timezone.now():
-            form.add_error("entrada", "La entrada no puede estar en el pasado.")
-        else:
-            # Bloquea el espacio durante la validación para reducir reservas simultáneas.
-            Espacio.objects.select_for_update().get(pk=reservation.espacio_id)
-            conflict = Reserva.objects.filter(espacio=reservation.espacio).exclude(
-                estado=Reserva.CANCELADA
-            ).filter(entrada__lt=reservation.salida, salida__gt=reservation.entrada).exists()
-            if conflict:
-                form.add_error("espacio", "Ese espacio ya está reservado en ese horario.")
-            else:
-                tariff = Tarifa.objects.filter(
-                    tipo_vehiculo=reservation.vehiculo.tipo,
-                    tipo_tarifa=Tarifa.HORA,
-                    activo=True,
-                ).first()
-                if not tariff:
-                    form.add_error(None, "No existe una tarifa por hora configurada.")
-                else:
-                    hours = max(Decimal("1"), Decimal(str(
-                        (reservation.salida - reservation.entrada).total_seconds() / 3600
-                    )))
-                    reservation.precio = (tariff.valor * hours).quantize(Decimal("0.01"))
-                    reservation.estado = Reserva.PENDIENTE
-                    reservation.save()
-                    messages.success(request, "Reserva realizada correctamente.")
-                    return redirect("my_reservations")
+        if _save_reservation(form, client):
+            messages.success(request, "Reserva realizada correctamente.")
+            return redirect("my_reservations")
     return render(request, "client/reserve.html", {"form": form})
 
 
@@ -256,6 +268,18 @@ def admin_customers(request):
 @staff_required
 def admin_vehicles(request):
     query = request.GET.get("q", "").strip()
+    form = AdminVehiculoForm(
+        request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and form.is_valid():
+        vehicle = form.save(commit=False)
+        try:
+            vehicle.save()
+            messages.success(request, "Vehículo registrado para el cliente.")
+            return redirect("admin_vehicles")
+        except IntegrityError:
+            form.add_error("placa", "Ya existe un vehículo registrado con esa placa.")
+
     vehicles_qs = Vehiculo.objects.select_related("cliente__usuario").all()
     if query:
         vehicles_qs = vehicles_qs.filter(
@@ -263,13 +287,30 @@ def admin_vehicles(request):
             | Q(modelo__icontains=query) | Q(cliente__usuario__first_name__icontains=query)
             | Q(cliente__usuario__last_name__icontains=query)
         )
-    return render(request, "adminpanel/vehicles.html", {"vehiculos": vehicles_qs, "q": query})
+    return render(request, "adminpanel/vehicles.html", {
+        "vehiculos": vehicles_qs,
+        "q": query,
+        "form": form,
+    })
 
 
 @staff_required
+@transaction.atomic
 def admin_reservations(request):
     query = request.GET.get("q", "").strip()
     status = request.GET.get("estado", "")
+    form = AdminReservaForm(
+        request.POST if request.method == "POST" else None
+    )
+    if request.method == "POST" and form.is_valid():
+        client = form.cleaned_data["cliente"]
+        if _save_reservation(form, client):
+            messages.success(
+                request,
+                f"Reserva creada para {client.usuario.get_full_name() or client.usuario.username}.",
+            )
+            return redirect("admin_reservations")
+
     reservations = Reserva.objects.select_related(
         "cliente__usuario", "vehiculo", "espacio"
     ).all()
@@ -288,6 +329,9 @@ def admin_reservations(request):
         "q": query,
         "estado_filtro": status,
         "estados": Reserva.ESTADOS,
+        "form": form,
+        "clientes": form.fields["cliente"].queryset,
+        "selected_vehicle_id": request.POST.get("vehiculo", ""),
     })
 
 
