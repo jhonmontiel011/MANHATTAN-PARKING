@@ -25,7 +25,7 @@ class AuthInputLengthTests(TestCase):
         return {
             "nombres": "Ana",
             "apellidos": "Pérez",
-            "documento": "DOC-123",
+            "documento": "123456",
             "telefono": "3001234567",
             "email": "ana@example.com",
             "password": "MyUniquePass!2026",
@@ -67,6 +67,22 @@ class AuthInputLengthTests(TestCase):
         for field in ("nombres", "apellidos", "documento", "telefono", "email", "password", "confirmar"):
             with self.subTest(field=field):
                 self.assertIn(field, form.errors)
+
+    def test_registration_document_and_phone_only_accept_digits(self):
+        for field in ("documento", "telefono"):
+            data = self.registration_data()
+            data[field] += "A"
+            form = RegistroForm(data=data)
+
+            with self.subTest(field=field):
+                self.assertFalse(form.is_valid())
+                self.assertIn(field, form.errors)
+                self.assertIn("solo puede contener números", str(form.errors[field]))
+
+    def test_registration_still_accepts_normal_email_address(self):
+        form = RegistroForm(data=self.registration_data())
+
+        self.assertTrue(form.is_valid(), form.errors)
 
     def test_login_rejects_non_staff_fields_outside_length_limits(self):
         User.objects.create_user(
@@ -203,3 +219,16 @@ class ReservationPaymentTests(TestCase):
         reservation.refresh_from_db()
         self.assertFalse(reservation.pago_confirmado)
         self.assertIsNone(reservation.fecha_pago)
+
+
+class FooterContactTests(TestCase):
+    def test_footer_shows_location_links_social_media_and_whatsapp(self):
+        response = self.client.get(reverse("home"))
+
+        self.assertContains(response, "Parque de Bello, Bello, Antioquia")
+        self.assertContains(response, "9F22%2B349")
+        self.assertContains(response, 'href="https://wa.me/573002275371?text=')
+        self.assertContains(response, "https://www.instagram.com/jhxn_m7/")
+        self.assertContains(response, "https://www.tiktok.com/@jhon.montiell")
+        self.assertContains(response, 'aria-label="Enlaces rápidos"')
+        self.assertContains(response, 'href="/reservar/"')

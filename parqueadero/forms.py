@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.contrib.auth import password_validation
 from django.contrib.auth.models import User
@@ -23,9 +25,17 @@ class RegistroForm(forms.Form):
 
     def clean_documento(self):
         documento = self.cleaned_data["documento"].strip()
+        if not re.fullmatch(r"[0-9]+", documento):
+            raise ValidationError("El documento solo puede contener números.")
         if Cliente.objects.filter(documento=documento).exists():
             raise ValidationError("Ese documento ya está registrado.")
         return documento
+
+    def clean_telefono(self):
+        telefono = self.cleaned_data["telefono"].strip()
+        if not re.fullmatch(r"[0-9]+", telefono):
+            raise ValidationError("El teléfono solo puede contener números.")
+        return telefono
 
     def clean(self):
         cleaned = super().clean()

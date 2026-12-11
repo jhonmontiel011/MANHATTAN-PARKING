@@ -43,8 +43,8 @@
   const rules = {
     id_nombres: { label: "los nombres", min: 2, max: 30 },
     id_apellidos: { label: "los apellidos", min: 2, max: 30 },
-    id_documento: { label: "el documento", min: 5, max: 15 },
-    id_telefono: { label: "el teléfono", min: 7, max: 12 },
+    id_documento: { label: "el documento", min: 5, max: 15, numeric: true },
+    id_telefono: { label: "el teléfono", min: 7, max: 12, numeric: true },
     id_email: { label: "el correo electrónico", min: 6, max: 40, email: true },
     id_password: { label: "la contraseña", min: 10, max: 64 },
     id_confirmar: { label: "la confirmación", min: 10, max: 64 },
@@ -62,6 +62,9 @@
     const rule = rules[input.id];
     if (!rule) return "";
     if (!input.value.trim()) return `Completa ${rule.label}.`;
+    if (rule.numeric && !/^[0-9]+$/.test(input.value)) {
+      return `El ${rule.label.slice(3)} solo puede contener números.`;
+    }
     if (rule.email && input.validity.typeMismatch) {
       return "Ingresa un correo electrónico válido.";
     }
@@ -81,7 +84,17 @@
     input.minLength = rule.min;
     input.maxLength = rule.max;
     input.required = true;
+    if (rule.numeric) {
+      input.inputMode = "numeric";
+      input.pattern = "[0-9]+";
+    }
     input.addEventListener("input", () => {
+      const containsNonDigits = rule.numeric && /[^0-9]/.test(input.value);
+      if (rule.numeric) input.value = input.value.replace(/[^0-9]/g, "");
+      if (containsNonDigits) {
+        setFieldMessage(input, `El ${rule.label.slice(3)} solo puede contener números.`);
+        return;
+      }
       setFieldMessage(input, validateField(input));
       if (input === password || input === confirmation) validateConfirmation();
     });
