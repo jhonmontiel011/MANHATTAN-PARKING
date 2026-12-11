@@ -43,12 +43,20 @@ def login_view(request):
         )
         if not is_staff_login and not within_client_limits:
             messages.error(request, "Correo o contraseña incorrectos.")
+            return render(request, "login.html", {
+                "identifier": identifier,
+                "login_error": True,
+            })
         else:
             user = authenticate(request, username=identifier, password=password)
             if user is not None and (user.is_staff or within_client_limits):
                 login(request, user)
                 return redirect("admin_dashboard" if user.is_staff else "client_dashboard")
             messages.error(request, "Correo o contraseña incorrectos.")
+            return render(request, "login.html", {
+                "identifier": identifier,
+                "login_error": True,
+            })
     return render(request, "login.html")
 
 

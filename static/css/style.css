@@ -665,6 +665,16 @@ textarea {
   color: #ff9da5;
   font-size: 0.8rem;
 }
+.age-notice {
+  margin: 0 0 18px;
+  padding: 9px 12px;
+  color: #ffd0dc;
+  background: rgba(239, 93, 168, 0.09);
+  border: 1px solid rgba(239, 93, 168, 0.24);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
 .form-hint {
   color: #9eb0c8;
   font-size: 0.8rem;

@@ -11,6 +11,15 @@ from .models import Cliente, Espacio, Reserva, Vehiculo
 
 
 class AuthInputLengthTests(TestCase):
+    def test_auth_pages_show_age_notice_and_inline_error_containers(self):
+        register_response = self.client.get(reverse("register"))
+        login_response = self.client.get(reverse("login"))
+
+        self.assertContains(register_response, "Solo se aceptan personas mayores de 16 años.")
+        self.assertContains(register_response, 'class="field-error js-field-error"')
+        self.assertContains(login_response, "Solo se aceptan personas mayores de 16 años.")
+        self.assertContains(login_response, 'class="field-error js-field-error"')
+
     def registration_data(self):
         return {
             "nombres": "Ana",
