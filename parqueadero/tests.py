@@ -19,6 +19,7 @@ class AuthInputLengthTests(TestCase):
         self.assertContains(register_response, 'class="field-error js-field-error"')
         self.assertContains(login_response, "Solo se aceptan personas mayores de 16 años.")
         self.assertContains(login_response, 'class="field-error js-field-error"')
+        self.assertContains(login_response, 'data-theme-toggle')
 
     def registration_data(self):
         return {

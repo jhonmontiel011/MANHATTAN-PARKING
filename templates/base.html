@@ -4,8 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
+  <meta name="theme-color" content="#0b1220" data-theme-color>
   <title>{% block title %}MANHATTAN PARKING{% endblock %}</title>
+  <script>
+    (() => {
+      const savedTheme = localStorage.getItem("manhattan-theme");
+      const theme = savedTheme === "light" ? "light" : "dark";
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <link rel="icon" type="image/png" href="{% static 'img/Logotipo Graffiti Manhattan Parking.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,8 +43,13 @@
           <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#precios">Tarifas</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'home' %}#disponibilidad">Disponibilidad</a></li>
           <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a></li>
-          <li class="nav-item ms-lg-2"><a class="btn btn-primary-soft" href="{% url 'register' %}">Crear cuenta <i class="bi bi-arrow-up-right ms-1"></i></a></li>
         {% endif %}
+        <li class="nav-item ms-lg-2">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Cambiar a modo claro" title="Cambiar a modo claro">
+            <i class="bi bi-sun-fill" aria-hidden="true"></i>
+            <span>Claro</span>
+          </button>
+        </li>
       </ul>
     </div>
   </div>
@@ -60,5 +72,37 @@
 </footer>
 {% block bootstrap_js %}<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>{% endblock %}
 {% block extra_js %}{% endblock %}
+<script>
+  (() => {
+    const root = document.documentElement;
+    const toggle = document.querySelector("[data-theme-toggle]");
+    const themeColor = document.querySelector("[data-theme-color]");
+
+    const applyTheme = (theme) => {
+      const isLight = theme === "light";
+      root.dataset.theme = theme;
+      localStorage.setItem("manhattan-theme", theme);
+      if (themeColor) themeColor.content = isLight ? "#f4f7fb" : "#0b1220";
+      if (toggle) {
+        toggle.setAttribute(
+          "aria-label",
+          isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro",
+        );
+        toggle.setAttribute(
+          "title",
+          isLight ? "Cambiar a modo oscuro" : "Cambiar a modo claro",
+        );
+        toggle.innerHTML = isLight
+          ? '<i class="bi bi-moon-stars-fill" aria-hidden="true"></i><span>Oscuro</span>'
+          : '<i class="bi bi-sun-fill" aria-hidden="true"></i><span>Claro</span>';
+      }
+    };
+
+    applyTheme(root.dataset.theme === "light" ? "light" : "dark");
+    toggle?.addEventListener("click", () => {
+      applyTheme(root.dataset.theme === "light" ? "dark" : "light");
+    });
+  })();
+</script>
 </body>
 </html>
